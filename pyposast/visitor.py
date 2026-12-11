@@ -308,9 +308,9 @@ class LineProvenanceVisitor(ast.NodeVisitor):
     def visit_Attribute(self, node):
         copy_info(node, node.value)
         position = (node.last_line, node.last_col)
-        last, _ = self.names[node.attr].find_next(position)
-        node.last_line, node.last_col = last
         node.uid, first_dot = self.operators['.'].find_next(position)
+        last, _ = self.names[node.attr].find_next(node.uid)
+        node.last_line, node.last_col = last
         node.op_pos = [NodeWithPosition(node.uid, first_dot, '.')]
 
     @lt_python39
