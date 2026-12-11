@@ -8,7 +8,7 @@ from __future__ import (absolute_import, division)
 import ast
 
 from .utils import NodeTestCase
-from pyposast import get_nodes
+from pyposast import get_nodes, extract_code
 from pyposast.cross_version import only_python2, only_python3, ge_python35
 from pyposast.cross_version import ge_python36, ge_python38, between_python3_and_38
 from pyposast.cross_version import ge_python314, lt_python312, between_python36_and_311
@@ -189,6 +189,117 @@ class TestExpr(NodeTestCase):
         self.assertPosition(nodes[0], (2, 0), (3, 5), (2, 3))
         self.assertOperation(nodes[0].op_pos[0], (2, 2), (2, 3), (2, 3), '.')
         self.assertSimpleInnerPosition(nodes[0], (2, 1), (3, 4))
+
+    def assertAttributeCode(self, code, node, expected):
+        """Check the code extracted for node"""
+        self.assertEqual(extract_code(code.split("\n"), node), expected)
+
+    def test_attribute_repeats_value_name(self):
+        code = ("#bla\n"
+                "copy.copy")
+        nodes = get_nodes(code, ast.Attribute)
+        self.assertPosition(nodes[0], (2, 0), (2, 9), (2, 5))
+        self.assertOperation(nodes[0].op_pos[0], (2, 4), (2, 5), (2, 5), '.')
+        self.assertNoBeforeInnerAfter(nodes[0])
+        self.assertAttributeCode(code, nodes[0], "copy.copy")
+
+    def test_attribute_repeats_value_name2(self):
+        code = ("#bla\n"
+                "a.a")
+        nodes = get_nodes(code, ast.Attribute)
+        self.assertPosition(nodes[0], (2, 0), (2, 3), (2, 2))
+        self.assertOperation(nodes[0].op_pos[0], (2, 1), (2, 2), (2, 2), '.')
+        self.assertNoBeforeInnerAfter(nodes[0])
+        self.assertAttributeCode(code, nodes[0], "a.a")
+
+    def test_attribute_repeats_value_name3(self):
+        code = ("#bla\n"
+                "bisect.bisect")
+        nodes = get_nodes(code, ast.Attribute)
+        self.assertPosition(nodes[0], (2, 0), (2, 13), (2, 7))
+        self.assertOperation(nodes[0].op_pos[0], (2, 6), (2, 7), (2, 7), '.')
+        self.assertNoBeforeInnerAfter(nodes[0])
+        self.assertAttributeCode(code, nodes[0], "bisect.bisect")
+
+    def test_attribute_repeats_value_name4(self):
+        code = ("#bla\n"
+                "self.x.x")
+        nodes = get_nodes(code, ast.Attribute)
+        self.assertPosition(nodes[0], (2, 0), (2, 8), (2, 7))
+        self.assertOperation(nodes[0].op_pos[0], (2, 6), (2, 7), (2, 7), '.')
+        self.assertPosition(nodes[1], (2, 0), (2, 6), (2, 5))
+        self.assertOperation(nodes[1].op_pos[0], (2, 4), (2, 5), (2, 5), '.')
+        self.assertNoBeforeInnerAfter(nodes[0])
+        self.assertNoBeforeInnerAfter(nodes[1])
+        self.assertAttributeCode(code, nodes[0], "self.x.x")
+        self.assertAttributeCode(code, nodes[1], "self.x")
+
+    def test_attribute_repeats_value_name_with_spaces(self):
+        code = ("#bla\n"
+                "a . a")
+        nodes = get_nodes(code, ast.Attribute)
+        self.assertPosition(nodes[0], (2, 0), (2, 5), (2, 3))
+        self.assertOperation(nodes[0].op_pos[0], (2, 2), (2, 3), (2, 3), '.')
+        self.assertNoBeforeInnerAfter(nodes[0])
+        self.assertAttributeCode(code, nodes[0], "a . a")
+
+    def test_attribute_repeats_value_name_in_parenthesis(self):
+        code = ("#bla\n"
+                "(a).a")
+        nodes = get_nodes(code, ast.Attribute)
+        self.assertPosition(nodes[0], (2, 0), (2, 5), (2, 4))
+        self.assertOperation(nodes[0].op_pos[0], (2, 3), (2, 4), (2, 4), '.')
+        self.assertAttributeCode(code, nodes[0], "(a).a")
+
+    def test_attribute_repeats_value_name_after_line_continuation(self):
+        code = ("#bla\n"
+                "a.\\\n"
+                "a")
+        nodes = get_nodes(code, ast.Attribute)
+        self.assertPosition(nodes[0], (2, 0), (3, 1), (2, 2))
+        self.assertOperation(nodes[0].op_pos[0], (2, 1), (2, 2), (2, 2), '.')
+        self.assertNoBeforeInnerAfter(nodes[0])
+        self.assertAttributeCode(code, nodes[0], "a.\\\na")
+
+    def test_attribute_starts_with_value_name(self):
+        code = ("#bla\n"
+                "copy.deepcopy")
+        nodes = get_nodes(code, ast.Attribute)
+        self.assertPosition(nodes[0], (2, 0), (2, 13), (2, 5))
+        self.assertOperation(nodes[0].op_pos[0], (2, 4), (2, 5), (2, 5), '.')
+        self.assertNoBeforeInnerAfter(nodes[0])
+        self.assertAttributeCode(code, nodes[0], "copy.deepcopy")
+
+    def test_attribute_starts_with_value_name2(self):
+        code = ("#bla\n"
+                "x.xy")
+        nodes = get_nodes(code, ast.Attribute)
+        self.assertPosition(nodes[0], (2, 0), (2, 4), (2, 2))
+        self.assertOperation(nodes[0].op_pos[0], (2, 1), (2, 2), (2, 2), '.')
+        self.assertNoBeforeInnerAfter(nodes[0])
+        self.assertAttributeCode(code, nodes[0], "x.xy")
+
+    def test_attribute_is_prefix_of_value_name(self):
+        code = ("#bla\n"
+                "xy.x")
+        nodes = get_nodes(code, ast.Attribute)
+        self.assertPosition(nodes[0], (2, 0), (2, 4), (2, 3))
+        self.assertOperation(nodes[0].op_pos[0], (2, 2), (2, 3), (2, 3), '.')
+        self.assertNoBeforeInnerAfter(nodes[0])
+        self.assertAttributeCode(code, nodes[0], "xy.x")
+
+    def test_attribute_differs_from_value_name(self):
+        code = ("#bla\n"
+                "os.path.join")
+        nodes = get_nodes(code, ast.Attribute)
+        self.assertPosition(nodes[0], (2, 0), (2, 12), (2, 8))
+        self.assertOperation(nodes[0].op_pos[0], (2, 7), (2, 8), (2, 8), '.')
+        self.assertPosition(nodes[1], (2, 0), (2, 7), (2, 3))
+        self.assertOperation(nodes[1].op_pos[0], (2, 2), (2, 3), (2, 3), '.')
+        self.assertNoBeforeInnerAfter(nodes[0])
+        self.assertNoBeforeInnerAfter(nodes[1])
+        self.assertAttributeCode(code, nodes[0], "os.path.join")
+        self.assertAttributeCode(code, nodes[1], "os.path")
 
     def test_ellipsis(self):
         code = ("#bla\n"
