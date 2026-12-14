@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools"]
+requires = ["setuptools>=78.1.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -9,7 +9,7 @@ readme = "README.md"
 authors = [
   { name="João Felipe Pimentel", email="joaofelipenp@gmail.com" },
 ]
-license = {text = "MIT License"}
+license = "MIT"
 keywords = ["ast", "python", "position", "offset"]
 dynamic = ["version"]
 classifiers = [
@@ -18,7 +18,6 @@ classifiers = [
   "Topic :: Software Development :: Compilers",
   "Topic :: Software Development :: Interpreters",
   "Topic :: Software Development :: Pre-processors",
-  "License :: OSI Approved :: MIT License",
   "Programming Language :: Python :: 2.7",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.6",
@@ -44,5 +43,3 @@ packages = [
     "pyposast",
 ]
 
-[tool.distutils.bdist_wheel]
-universal = true
