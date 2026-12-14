@@ -9,3 +9,4 @@ from .test_misc import TestMisc
 from .test_stmt import TestStmt
 from .test_mod import TestMod
 from .test_extra import TestExtra
+from .test_build import TestBuild
