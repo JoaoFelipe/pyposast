@@ -42,4 +42,3 @@ Issues = "https://github.com/JoaoFelipe/PyPosAST/issues"
 packages = [
     "pyposast",
 ]
-
