@@ -1,10 +1,18 @@
 #!/usr/bin/env python
 import subprocess
 import sys
+import os
+from email.parser import Parser
 import setuptools
 
 def get_version():
     """Use git describe to get version from tag"""
+    pkg_info = os.path.join(os.path.dirname(__file__), "PKG-INFO")
+    if os.path.isfile(pkg_info):
+        with open(pkg_info) as metadata:
+            version = Parser().parse(metadata, headersonly=True).get("Version")
+        if version:
+            return version
     proc = subprocess.Popen(
         ("git", "describe", "--tag", "--always"),
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT
