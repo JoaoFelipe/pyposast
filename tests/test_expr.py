@@ -1249,6 +1249,19 @@ class TestExpr(NodeTestCase):
         self.assertNoBeforeInnerAfter(names[1])
 
     @ge_python36
+    def test_format_spec_after_braced_expression(self):
+        for code in ("f\"{f'{a}':>{w}}\"", 'f"{ {1: a}[1]!s:>{w}}"'):
+            outer = get_nodes(code, ast.FormattedValue)[0]
+            width = outer.format_spec.values[-1]
+            self.assertEqual(extract_code([code], width), '{w}')
+
+    @ge_python36
+    def test_formatted_value_after_nested_format_spec(self):
+        code = 'f"{a:{w}}{b}"'
+        fields = get_nodes(code, ast.JoinedStr)[0].values
+        self.assertEqual(extract_code([code], fields[-1]), '{b}')
+
+    @ge_python36
     def test_formatted_value2(self):
         code = ("#bla\n"
                 "import decimal\n"
@@ -1370,6 +1383,14 @@ class TestTemplateStr(NodeTestCase):
         part = self._literal('value = t"hello"\n')
         self.assertEqual((part.first_line, part.first_col,
                           part.last_line, part.last_col), (1, 8, 1, 16))
+
+    @ge_python314
+    def test_template_str_format_spec_after_braced_expression(self):
+        code = 't"{ {1: a}[1]:>{w}}{b}"'
+        fields = get_nodes(code, ast.Interpolation)
+        width = fields[0].format_spec.values[-1]
+        self.assertEqual(extract_code([code], width), '{w}')
+        self.assertEqual(extract_code([code], fields[1]), '{b}')
 
     @ge_python314
     def test_template_str_interpolation_only(self):

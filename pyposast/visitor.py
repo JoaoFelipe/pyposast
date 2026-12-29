@@ -237,10 +237,8 @@ class LineProvenanceVisitor(ast.NodeVisitor):
             if isinstance(value, interpolation_type):
                 value.bracket = self.brackets.find_next(last_position)
                 self.visit(value)
-                last_position = (
-                    value.bracket[0][0],
-                    value.bracket[0][1] + 1,
-                )
+                # Skip any nested fields before looking for the next sibling.
+                last_position = value.bracket[1]
 
             else:
                 self.visit(value)
@@ -266,7 +264,7 @@ class LineProvenanceVisitor(ast.NodeVisitor):
             self.visit_string_like(
                 node.format_spec,
                 ast.FormattedValue,
-                (node.bracket[0][0], node.bracket[0][1] + 1),
+                (node.value.last_line, node.value.last_col),
             )
         update_expr_parenthesis(self.lcode, self.parenthesis, node)
 
@@ -278,7 +276,7 @@ class LineProvenanceVisitor(ast.NodeVisitor):
             self.visit_string_like(
                 node.format_spec,
                 ast.FormattedValue,
-                (node.bracket[0][0], node.bracket[0][1] + 1),
+                (node.value.last_line, node.value.last_col),
             )
         update_expr_parenthesis(self.lcode, self.parenthesis, node)
 
