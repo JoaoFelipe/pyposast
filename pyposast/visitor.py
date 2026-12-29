@@ -910,13 +910,15 @@ class LineProvenanceVisitor(ast.NodeVisitor):
         splitted = alias.name.split('.')
         first = None
         for subname in splitted:
+            if first is not None:
+                position, _ = self.operators['.'].find_next(last)
             names = self.names if subname != '*' else self.operators
             last, p1 = names[subname].find_next(position)
-            if not first:
+            if first is None:
                 first = p1
         if alias.asname:
-            last, _ = self.names[alias.asname].find_next(last)
-            alast, afirst = self.operators["as"].find_previous(last)
+            alast, afirst = self.operators["as"].find_next(last)
+            last, _ = self.names[alias.asname].find_next(alast)
             alias.op_pos.append(NodeWithPosition(alast, afirst, 'as'))
         alias.first_line, alias.first_col = first
         alias.uid = alias.last_line, alias.last_col = last
@@ -931,7 +933,9 @@ class LineProvenanceVisitor(ast.NodeVisitor):
             NodeWithPosition(node.uid, self.dposition(node), 'from'),
             NodeWithPosition(last, first, 'import'),
         ]
-        for alias in node.names:
+        for index, alias in enumerate(node.names):
+            if index:
+                last, _ = self.operators[','].find_next(last)
             last = self.process_alias(last, alias)
         par = find_next_parenthesis(self.lcode, last, self.parenthesis)
         if par:
@@ -946,7 +950,9 @@ class LineProvenanceVisitor(ast.NodeVisitor):
             NodeWithPosition(node.uid, self.dposition(node), 'import'),
         ]
         last = node.uid
-        for alias in node.names:
+        for index, alias in enumerate(node.names):
+            if index:
+                last, _ = self.operators[','].find_next(last)
             last = self.process_alias(last, alias)
         node.last_line, node.last_col = last
 

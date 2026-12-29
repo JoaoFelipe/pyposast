@@ -218,6 +218,38 @@ class TestStmt(NodeTestCase):
         self.assertOperation(nodes[0].op_pos[0], (2, 0), (2, 6), (2, 6), 'import')
         self.assertNoBeforeInnerAfter(nodes[0])
 
+    def test_import_repeated_dotted_name(self):
+        code = "import a.b.a as a"
+        node = get_nodes(code, ast.Import)[0]
+        self.assertPosition(node, (1, 0), (1, 17), (1, 6))
+        alias = node.names[0]
+        self.assertPosition(alias, (1, 7), (1, 17), (1, 17))
+        self.assertOperation(alias.op_pos[0], (1, 13), (1, 15), (1, 15), 'as')
+
+    def test_import_repeated_aliases(self):
+        code = "import os, os as os, os"
+        node = get_nodes(code, ast.Import)[0]
+        self.assertPosition(node, (1, 0), (1, 23), (1, 6))
+        self.assertPosition(node.names[0], (1, 7), (1, 9), (1, 9))
+        self.assertPosition(node.names[1], (1, 11), (1, 19), (1, 19))
+        self.assertOperation(node.names[1].op_pos[0], (1, 14), (1, 16), (1, 16), 'as')
+        self.assertPosition(node.names[2], (1, 21), (1, 23), (1, 23))
+
+    def test_import_from_repeated_aliases(self):
+        code = ("from y import (y as y,\n"
+                "               y)")
+        node = get_nodes(code, ast.ImportFrom)[0]
+        self.assertPosition(node, (1, 0), (2, 17), (1, 4))
+        self.assertPosition(node.names[0], (1, 15), (1, 21), (1, 21))
+        self.assertOperation(node.names[0].op_pos[0], (1, 17), (1, 19), (1, 19), 'as')
+        self.assertPosition(node.names[1], (2, 15), (2, 16), (2, 16))
+
+    def test_import_repeated_dotted_name_without_alias(self):
+        code = "import os.os"
+        node = get_nodes(code, ast.Import)[0]
+        self.assertPosition(node, (1, 0), (1, 12), (1, 6))
+        self.assertPosition(node.names[0], (1, 7), (1, 12), (1, 12))
+
     def test_assert(self):
         code = ("#bla\n"
                 "assert a,\\\n"
